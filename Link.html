@@ -1,110 +1,979 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-    <link rel="shortcut icon" type="image/png" href="Liverpool.png">
-    <!-- Positions under in order for the quotes and the other stuff to go on the right of the page.-->
-    <style>
-        
-        body {
-            background-color: antiquewhite;
+  <!-- 1. META & DOCUMENT SETUP: Defines character encoding and mobile viewport scaling -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard</title>
 
+  <!-- 2. EXTERNAL RESOURCES: Tailwind CSS for utility styling + Google Fonts (Inter & JetBrains Mono) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
-        }
+  <!-- 3. CUSTOM STYLES: Liquid glass shaders (backdrop blur, specular borders, squircle radii, fluid mesh background) -->
+  <style>
+    :root {
+      --glass-bg: rgba(255, 255, 255, 0.14);
+      --glass-bg-hover: rgba(255, 255, 255, 0.19);
+      --glass-border-light: rgba(255, 255, 255, 0.45);
+      --glass-border-subtle: rgba(255, 255, 255, 0.18);
+      --glass-shadow: 0 24px 48px -12px rgba(8, 12, 28, 0.48), inset 0 1px 1px 0 rgba(255, 255, 255, 0.55);
+      --squircle-radius: 30px;
+    }
 
-        textarea {
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
 
-            resize: none;
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
 
-        }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background-color: #0b1021;
+      color: #ffffff;
+      user-select: none; /* Prevents accidental text highlighting while dragging widgets */
+    }
 
-        .pos2 {
-            position: absolute;
-            top: 50px;
-            right: 100px;
-        }
+    /* Animated Liquid Mesh Wallpaper */
+    .liquid-wallpaper {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 15% 25%, rgba(56, 189, 248, 0.48) 0%, transparent 45%),
+        radial-gradient(circle at 82% 20%, rgba(168, 85, 247, 0.52) 0%, transparent 48%),
+        radial-gradient(circle at 75% 82%, rgba(236, 72, 153, 0.42) 0%, transparent 45%),
+        radial-gradient(circle at 22% 80%, rgba(16, 185, 129, 0.38) 0%, transparent 45%),
+        linear-gradient(135deg, #090d1e 0%, #131b3a 50%, #1b1138 100%);
+      background-size: 130% 130%;
+      animation: meshDrift 24s ease-in-out infinite alternate;
+    }
 
-        .pos3 {
-            position: absolute;
-            top: 25px;
-            right: 100px;
+    @keyframes meshDrift {
+      0% { background-position: 0% 0%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 25% 100%; }
+    }
 
-        }
+    /* Subtle noise grain overlay for authentic frosted optics */
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
 
+    /* LIQUID GLASS SQUIRCLE WIDGET CONTAINER */
+    .liquid-widget {
+      position: absolute;
+      border-radius: var(--squircle-radius);
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(255, 255, 255, 0.09) 45%,
+        rgba(255, 255, 255, 0.14) 100%
+      );
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1px solid var(--glass-border-subtle);
+      border-top: 1px solid var(--glass-border-light);
+      border-left: 1px solid var(--glass-border-light);
+      box-shadow: var(--glass-shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      min-width: 250px;
+      min-height: 210px;
+    }
 
-    </style>
-    <title>Link System</title>
+    /* Specular top sheen inside every liquid glass card */
+    .liquid-widget::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 8%;
+      right: 8%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .liquid-widget.active-widget {
+      box-shadow:
+        0 32px 64px -12px rgba(4, 7, 20, 0.65),
+        0 0 0 1px rgba(255, 255, 255, 0.35),
+        inset 0 1px 2px rgba(255, 255, 255, 0.7);
+    }
+
+    .liquid-widget.interacting {
+      transition: none; /* Zero latency while dragging or resizing */
+    }
+
+    /* Drag Header */
+    .widget-header {
+      cursor: grab;
+      touch-action: none;
+    }
+    .widget-header:active {
+      cursor: grabbing;
+    }
+
+    /* Custom Corner & Edge Resize Handle */
+    .resize-handle {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      width: 24px;
+      height: 24px;
+      cursor: nwse-resize;
+      touch-action: none;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom-right-radius: 24px;
+      opacity: 0.55;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .liquid-widget:hover .resize-handle {
+      opacity: 1;
+    }
+
+    /* Allow text selection inside inputs/textareas */
+    input, textarea, select {
+      user-select: text;
+    }
+
+    /* Custom subtle scrollbars inside widgets */
+    .glass-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .glass-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .glass-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+    }
+
+    /* Glass Pill / Dock UI */
+    .glass-pill {
+      background: rgba(20, 26, 48, 0.52);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+  </style>
 </head>
 
-<body>
+<body class="h-screen w-screen relative">
+  <!-- Ambient Liquid Background Layers -->
+  <div class="liquid-wallpaper" aria-hidden="true"></div>
+  <div class="noise-overlay" aria-hidden="true"></div>
 
-    <marquee style="font-size: xx-large;">Last updated on 2026/3/2.</style>
-    </marquee>
-    <h3 style="font-family: 'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;">Designed for 8-1</h3>
-    <h1 style="font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;">Google Classroom - Vickery</h1>
-    <a target="_blank" href="https://classroom.google.com/u/1/c/Nzk1MDUwMjM4OTU1"><img height="100px"
-            src="data:image/jpeg;base64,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"
-            alt="" /></a>
-
-    <h1 style="font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;">Google Classroom - Allin</h1>
-    <a target="_blank" href="https://classroom.google.com/u/1/c/Nzk0MzU0MjU4MzQ2"><img height="100px"
-            src="data:image/jpeg;base64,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"
-            alt="" /></a>
-
-    <h1 style="font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;">Google Classroom - Art
-    </h1>
-    <a target="_blank" href="https://classroom.google.com/u/1/c/Nzk1OTQ2NjI2Mzg2"><img height="100px"
-            src="data:image/jpeg;base64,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"
-            alt="" /></a>
-
-    <br />
-
-          
-<!-- links under here goes right on the page-->
- <div class="pos2">
-        <textarea name="e" style="font-size: x-large;" cols="25" rows="3">"Next month is June."</textarea>
-        <h1 style="font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;">Games</h1>
-        <a target="_blank" href="https://scratch.mit.edu/projects/154426128/"><img height="100px"
-            src="https://img.itch.zone/aW1nLzE1Nzg3NjA0LnBuZw==/original/ewvG2V.png"></a>
-             <a target="_blank" href="https://smashkarts.io/"><img height="100px"
-            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTyuCJL4dx8nus54bHj1pLOGeIA4qJyv71GUw&s"></a>
-<a target="_blank" href="https://www.drivemad.com/?DriveTogether"><img height="100px"
-            src="https://img.poki-cdn.com/cdn-cgi/image/q=78,scq=50,width=314,height=314,fit=cover,f=auto/a4de0b7936e98f0843e8ef40a428ee2e/drive-mad.png"></a>
-   
-
-            <h1 style="font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;">Utilities</h1>
-  <a target="_blank" href="https://ratemyteachers.com/ca/ontario/oakville/emily-carr-public-school"><img height="100px" title="Teacher Ratings" alt="Teacher Ratings"
-            src="https://thumbs.dreamstime.com/b/teacher-icon-vector-male-person-profile-avatar-book-glyph-pictogram-symbol-illustration-teacher-icon-vector-male-person-113755183.jpg"></a>
-  <a target="_blank" href="https://michael.team/yt/?yt=&c=d_xoutube"><img height="100px" title="Youtube alternative"
-            src="https://upload.wikimedia.org/wikipedia/commons/e/ef/Youtube_logo.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original"></a>
-
-
-            <h1 style="font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;">Studying Tool</h1>
-  <a target="_blank" href="https://www.thea.study/"><img height="100px"
-            src="https://cdn.vectorstock.com/i/500p/86/12/nerd-smiley-face-vector-478612.jpg"></a>
-
-            
+  <!-- TOP STATUS BAR (<header> semantic landmark) -->
+  <header class="fixed top-4 left-4 right-4 z-40 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+    <!-- Brand & Quick Hint -->
+    <div class="glass-pill pointer-events-auto px-4 py-2 rounded-full flex items-center gap-3">
+      <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8]"></span>
+      <h1 class="text-sm font-semibold tracking-tight text-white">LiquidGlass OS</h1>
+      <span class="hidden sm:inline text-xs text-white/60 border-l border-white/15 pl-3">
+        Drag headers to move • Drag bottom-right corner to rescale
+      </span>
     </div>
 
+    <!-- Action Controls -->
+    <nav class="glass-pill pointer-events-auto p-1.5 rounded-full flex items-center gap-1.5" aria-label="Workspace Controls">
+      <button
+        id="btn-add-embed"
+        class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center gap-1.5 text-white"
+        title="Create a new custom iframe embed widget"
+      >
+        <svg class="w-3.5 h-3.5 text-sky-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <span>New Embed</span>
+      </button>
 
-    <!-- This is how you write a comment on HTML. -->
-   <!-- Further years will require new class links, and names.-->
-    <!-- This is center aligned -->
-    <div style="text-align: center;"> 
-    <h1 style="font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;">Grade 9 Transition</h1>
-    <h2 style="font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;">Brightspace</h2>
-    <a target="_blank"href="https://hdsb.elearningontario.ca/d2l/home/19191930"><img height="100px"
-        src="https://avatars.githubusercontent.com/u/5429170?s=200&v=4"https://hdsb.elearningontario.ca/d2l/home/19191930" /></a>
-    
- 
-    <a href="https://gist.github.com/PantherPAP/97a0d05134407e53100d2ffa779a0698" title="Vex IQ Code ECPS"></a>
-    <script src="https://gist.github.com/PantherPAP/97a0d05134407e53100d2ffa779a0698.js"></script>
+      <button
+        id="btn-reset-layout"
+        class="px-3 py-1.5 rounded-full text-xs font-medium text-white/80 hover:text-white hover:bg-white/10 active:scale-95 transition"
+        title="Reset widget positions and sizes"
+      >
+        Reset Layout
+      </button>
 
+      <button
+        id="btn-toggle-learn"
+        class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-sky-400/80 to-indigo-500/80 hover:from-sky-400 hover:to-indigo-500 text-white shadow-sm active:scale-95 transition flex items-center gap-1.5"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
+        </svg>
+        <span>Learn the Code</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- MAIN DESKTOP CANVAS (<main> holds all movable & rescalable widgets) -->
+  <main id="desktop-canvas" class="relative z-10 w-full h-full pt-16 pb-20 overflow-hidden">
+
+    <!-- ===================================================================== -->
+    <!-- WIDGET 1: LIQUID GLASS GOOGLE CALENDAR SQUIRCLE WIDGET                -->
+    <!-- ===================================================================== -->
+    <section
+      id="widget-calendar"
+      data-widget
+      data-default-x="36"
+      data-default-y="78"
+      data-default-w="420"
+      data-default-h="450"
+      style="left: 36px; top: 78px; width: 420px; height: 450px; z-index: 12;"
+      class="liquid-widget active-widget"
+      aria-label="Google Calendar Widget"
+    >
+      <!-- Draggable Title Bar -->
+      <div class="widget-header px-5 pt-4 pb-2.5 flex items-center justify-between border-b border-white/15">
+        <div class="flex items-center gap-2.5">
+          <!-- Google Calendar Stylized Squircle Icon -->
+          <div class="w-7 h-7 rounded-xl bg-white/90 text-slate-900 flex flex-col items-center justify-center shadow-sm overflow-hidden">
+            <span class="w-full h-1.5 bg-blue-500 block"></span>
+            <span class="text-[11px] font-bold leading-none mt-0.5 text-blue-600" id="cal-icon-day">10</span>
+          </div>
+          <div>
+            <h2 class="text-xs font-semibold tracking-wide text-white flex items-center gap-1.5">
+              Google Calendar
+              <span class="text-[10px] font-normal px-1.5 py-0.5 rounded-full bg-sky-400/20 text-sky-200 border border-sky-300/25">Interactive</span>
+            </h2>
+          </div>
+        </div>
+
+        <!-- Mode Switcher: Built-in Interactive UI vs Live Google Calendar Iframe -->
+        <div class="flex items-center gap-1 bg-black/25 p-0.5 rounded-full border border-white/10">
+          <button
+            id="cal-mode-ui"
+            class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/20 text-white transition"
+          >
+            Schedule
+          </button>
+          <button
+            id="cal-mode-embed"
+            class="px-2.5 py-1 rounded-full text-[11px] font-medium text-white/65 hover:text-white transition"
+          >
+            Live Embed
+          </button>
+        </div>
+      </div>
+
+      <!-- View A: Interactive Liquid Glass Calendar & Agenda -->
+      <div id="cal-ui-view" class="flex-1 flex flex-col p-4 overflow-y-auto glass-scroll">
+        <!-- Month Navigation -->
+        <div class="flex items-center justify-between mb-3">
+          <span id="cal-month-label" class="text-sm font-semibold text-white">December 2026</span>
+          <div class="flex items-center gap-1">
+            <button id="cal-prev-month" class="w-7 h-7 rounded-full hover:bg-white/15 flex items-center justify-center text-white/80 transition" aria-label="Previous Month">‹</button>
+            <button id="cal-today-btn" class="px-2.5 py-1 rounded-full text-[11px] bg-white/10 hover:bg-white/20 text-white transition">Today</button>
+            <button id="cal-next-month" class="w-7 h-7 rounded-full hover:bg-white/15 flex items-center justify-center text-white/80 transition" aria-label="Next Month">›</button>
+          </div>
+        </div>
+
+        <!-- Weekday Headers -->
+        <div class="grid grid-cols-7 text-center text-[10px] font-medium uppercase tracking-wider text-white/50 mb-1.5">
+          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+
+        <!-- Calendar Days Grid (Populated via JS) -->
+        <div id="cal-days-grid" class="grid grid-cols-7 gap-1 text-xs mb-3"></div>
+
+        <!-- Upcoming Events Agenda -->
+        <div class="mt-auto pt-2.5 border-t border-white/15">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-white/60">Agenda</span>
+            <button id="cal-add-event-toggle" class="text-[11px] text-sky-300 hover:text-sky-200 font-medium">+ Quick Event</button>
+          </div>
+
+          <!-- Inline Add Event Input -->
+          <form id="cal-event-form" class="hidden mb-2 flex gap-1.5">
+            <input
+              id="cal-event-input"
+              type="text"
+              placeholder="e.g. HTML Study Session 5 PM"
+              class="flex-1 bg-white/10 border border-white/20 rounded-xl px-2.5 py-1.5 text-xs text-white placeholder-white/40 focus:outline-none focus:border-sky-300"
+            />
+            <button type="submit" class="px-3 py-1.5 rounded-xl bg-sky-400/80 hover:bg-sky-400 text-xs font-medium text-slate-950">Add</button>
+          </form>
+
+          <div id="cal-agenda-list" class="space-y-1.5 max-h-28 overflow-y-auto glass-scroll pr-1">
+            <!-- Sample Events -->
+          </div>
+        </div>
+      </div>
+
+      <!-- View B: Real Google Calendar <iframe> Embed Mode -->
+      <div id="cal-embed-view" class="hidden flex-1 flex flex-col p-3.5 gap-2.5">
+        <form id="cal-url-form" class="flex gap-1.5">
+          <input
+            id="cal-url-input"
+            type="url"
+            placeholder="Paste Google Calendar public embed URL..."
+            class="flex-1 bg-black/25 border border-white/20 rounded-xl px-3 py-1.5 text-xs text-white placeholder-white/45 focus:outline-none focus:border-sky-300"
+          />
+          <button type="submit" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-medium transition">Load</button>
+        </form>
+        <div class="flex-1 rounded-2xl overflow-hidden border border-white/20 bg-white/90 relative">
+          <!-- Default Public Holiday Calendar Embed so it works immediately -->
+          <iframe
+            id="cal-iframe"
+            title="Embedded Google Calendar"
+            src="https://calendar.google.com/calendar/embed?height=400&wkst=1&ctz=America%2FToronto&showTitle=0&showPrint=0&showTabs=0&showCalendars=0&src=ZW4uY2FuYWRpYW4jaG9saWRheUBncm91cC52LmNhbGVuZGFyLmdvb2dsZS5jb20&color=%23039BE5"
+            class="w-full h-full border-0"
+            loading="lazy"
+          ></iframe>
+        </div>
+      </div>
+
+      <!-- Rescale Corner Handle -->
+      <div class="resize-handle" data-resize title="Drag to resize widget">
+        <svg class="w-3.5 h-3.5 text-white/75" viewBox="0 0 16 16" fill="none">
+          <path d="M14 6L6 14M14 10.5L10.5 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- WIDGET 2: LIQUID GLASS CLOCK & FOCUS TIMER SQUIRCLE                   -->
+    <!-- ===================================================================== -->
+    <section
+      id="widget-clock"
+      data-widget
+      data-default-x="484"
+      data-default-y="78"
+      data-default-w="310"
+      data-default-h="220"
+      style="left: 484px; top: 78px; width: 310px; height: 220px; z-index: 11;"
+      class="liquid-widget"
+      aria-label="Clock and Focus Widget"
+    >
+      <div class="widget-header px-5 pt-4 pb-2 flex items-center justify-between">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-white/65">Local Time & Focus</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-400/20 text-emerald-200 border border-emerald-300/25">Live</span>
+      </div>
+
+      <div class="flex-1 px-5 pb-4 flex flex-col justify-between">
+        <div>
+          <div id="live-clock" class="text-4xl font-bold tracking-tight text-white tabular-nums">07:32:00</div>
+          <div id="live-date" class="text-xs text-white/70 mt-0.5">Thursday, December 10, 2026</div>
+        </div>
+
+        <!-- Mini 15-Minute HTML Learning Sprint Timer -->
+        <div class="bg-white/10 border border-white/15 rounded-2xl p-2.5 flex items-center justify-between">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-sky-200 font-semibold">15m Study Sprint</div>
+            <div id="sprint-timer" class="text-sm font-mono font-semibold text-white">15:00</div>
+          </div>
+          <div class="flex gap-1.5">
+            <button id="sprint-toggle" class="px-3 py-1 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-medium transition">Start</button>
+            <button id="sprint-reset" class="px-2 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white/75 transition" title="Reset Timer">↺</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="resize-handle" data-resize title="Drag to resize widget">
+        <svg class="w-3.5 h-3.5 text-white/75" viewBox="0 0 16 16" fill="none">
+          <path d="M14 6L6 14M14 10.5L10.5 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- WIDGET 3: LIQUID GLASS SCRATCHPAD & EMBEDDED SANDBOX                  -->
+    <!-- ===================================================================== -->
+    <section
+      id="widget-notes"
+      data-widget
+      data-default-x="484"
+      data-default-y="316"
+      data-default-w="310"
+      data-default-h="212"
+      style="left: 484px; top: 316px; width: 310px; height: 212px; z-index: 10;"
+      class="liquid-widget"
+      aria-label="HTML Scratchpad Widget"
+    >
+      <div class="widget-header px-5 pt-4 pb-2 flex items-center justify-between border-b border-white/10">
+        <span class="text-xs font-semibold text-white flex items-center gap-1.5">
+          <span>✦</span> Quick Notes & HTML Tag
+        </span>
+        <span class="text-[10px] text-white/50">Auto-saved</span>
+      </div>
+
+      <div class="flex-1 p-4 flex flex-col">
+        <textarea
+          id="scratchpad-text"
+          class="flex-1 w-full bg-transparent resize-none text-xs leading-relaxed text-white/90 placeholder-white/40 focus:outline-none glass-scroll"
+          placeholder="Jot down notes or HTML tags you learn here..."
+        >• &lt;section&gt; wraps each glass widget
+• backdrop-filter: blur() creates frosted glass
+• &lt;iframe&gt; embeds external apps like Google Calendar!</textarea>
+      </div>
+
+      <div class="resize-handle" data-resize title="Drag to resize widget">
+        <svg class="w-3.5 h-3.5 text-white/75" viewBox="0 0 16 16" fill="none">
+          <path d="M14 6L6 14M14 10.5L10.5 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: ADD NEW CUSTOM EMBED WIDGET                                    -->
+  <!-- ===================================================================== -->
+  <div id="embed-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="liquid-widget relative w-full max-w-md p-6" style="position: relative; min-height: auto;">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-semibold text-white">Create Liquid Glass Embed Widget</h3>
+        <button id="close-embed-modal" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm">✕</button>
+      </div>
+
+      <form id="new-embed-form" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-white/80 mb-1">Widget Title</label>
+          <input
+            id="embed-title-input"
+            type="text"
+            required
+            placeholder="e.g., Lo-Fi Radio or Wikipedia"
+            class="w-full bg-white/10 border border-white/20 rounded-2xl px-3.5 py-2 text-xs text-white placeholder-white/40 focus:outline-none focus:border-sky-300"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-white/80 mb-1">Embed URL (https://...)</label>
+          <input
+            id="embed-url-input"
+            type="url"
+            required
+            value="https://en.m.wikipedia.org/wiki/Glassmorphism"
+            class="w-full bg-white/10 border border-white/20 rounded-2xl px-3.5 py-2 text-xs text-white placeholder-white/40 focus:outline-none focus:border-sky-300"
+          />
+          <p class="text-[11px] text-white/55 mt-1">Tip: Use embed-friendly URLs (Google Calendar, OpenStreetMap, Wikipedia, CodePen).</p>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-embed-modal" class="px-4 py-2 rounded-full text-xs bg-white/10 hover:bg-white/20 transition">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-full text-xs font-semibold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Add Widget</button>
+        </div>
+      </form>
     </div>
-        
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- DRAWER: "LEARN THE CODE" 5-MINUTE HTML CHEAT SHEET                    -->
+  <!-- ===================================================================== -->
+  <aside
+    id="learn-drawer"
+    class="fixed top-20 right-4 bottom-4 w-[calc(100vw-2rem)] sm:w-[400px] z-50 liquid-widget translate-x-[115%] transition-transform duration-300 ease-out"
+    style="left: auto; min-width: 0;"
+    aria-label="Learn the Code Cheat Sheet"
+  >
+    <div class="px-5 pt-4 pb-3 border-b border-white/15 flex items-center justify-between">
+      <div>
+        <span class="text-[10px] font-semibold uppercase tracking-wider text-sky-300">5-Minute Crash Course</span>
+        <h2 class="text-sm font-bold text-white">How This HTML Page Works</h2>
+      </div>
+      <button id="close-learn-drawer" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs">✕</button>
     </div>
+
+    <div class="flex-1 p-5 overflow-y-auto glass-scroll space-y-4 text-xs leading-relaxed text-white/85">
+      <p class="text-white/75">
+        Every webpage is built like a set of nested boxes. Here are the <strong>5 core building blocks</strong> powering this exact dashboard:
+      </p>
+
+      <!-- Card 1 -->
+      <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5 space-y-1.5">
+        <div class="font-mono text-sky-300 font-semibold">&lt;!DOCTYPE html&gt; &amp; &lt;head&gt;</div>
+        <p>Tells the browser this is modern HTML5. The <code class="text-amber-200">&lt;head&gt;</code> loads fonts and CSS styles before anything appears on screen.</p>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5 space-y-1.5">
+        <div class="font-mono text-sky-300 font-semibold">&lt;section class="liquid-widget"&gt;</div>
+        <p>Each movable squircle card is a semantic <code class="text-amber-200">&lt;section&gt;</code>. Its rounded-square shape comes from <code class="text-emerald-200">border-radius: 30px</code> and frosted optics from <code class="text-emerald-200">backdrop-filter: blur(26px)</code>.</p>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5 space-y-1.5">
+        <div class="font-mono text-sky-300 font-semibold">&lt;iframe src="..."&gt;</div>
+        <p>Short for <em>Inline Frame</em>. It embeds an entire external webpage (like Google Calendar) directly inside your glass widget.</p>
+      </div>
+
+      <!-- Card 4 -->
+      <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5 space-y-1.5">
+        <div class="font-mono text-sky-300 font-semibold">data-* Attributes</div>
+        <p>Attributes like <code class="text-amber-200">data-widget</code> and <code class="text-amber-200">data-resize</code> let JavaScript easily find and control elements without messy code.</p>
+      </div>
+
+      <!-- Card 5 -->
+      <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5 space-y-1.5">
+        <div class="font-mono text-sky-300 font-semibold">&lt;script&gt; (Pointer Events)</div>
+        <p>At the bottom of the file, JavaScript listens for <code class="text-emerald-200">pointerdown</code>, <code class="text-emerald-200">pointermove</code>, and <code class="text-emerald-200">pointerup</code> to update each widget's <code class="text-amber-200">left</code>, <code class="text-amber-200">top</code>, <code class="text-amber-200">width</code>, and <code class="text-amber-200">height</code> smoothly on both mouse and touchscreens.</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===================================================================== -->
+  <!-- 4. VANILLA JAVASCRIPT: DRAG, RESIZE, Z-INDEX, CALENDAR & TIMER LOGIC  -->
+  <!-- ===================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const canvas = document.getElementById('desktop-canvas');
+      let topZIndex = 20;
+
+      // -------------------------------------------------------------------
+      // A. WIDGET ENGINE: BRING-TO-FRONT, DRAG-TO-MOVE, AND RESCALE
+      // -------------------------------------------------------------------
+      function bringToFront(widget) {
+        document.querySelectorAll('[data-widget]').forEach(w => w.classList.remove('active-widget'));
+        topZIndex += 1;
+        widget.style.zIndex = topZIndex;
+        widget.classList.add('active-widget');
+      }
+
+      function attachWidgetInteractions(widget) {
+        const header = widget.querySelector('.widget-header');
+        const resizeHandle = widget.querySelector('[data-resize]');
+
+        // Bring clicked/tapped widget to front
+        widget.addEventListener('pointerdown', () => bringToFront(widget));
+
+        // 1. Move Widget via Header Drag
+        if (header) {
+          header.addEventListener('pointerdown', (e) => {
+            // Ignore clicks on buttons/inputs inside the header
+            if (e.target.closest('button, input, select')) return;
+
+            e.preventDefault();
+            bringToFront(widget);
+            widget.classList.add('interacting');
+
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const origLeft = widget.offsetLeft;
+            const origTop = widget.offsetTop;
+
+            function onPointerMove(moveEvent) {
+              const dx = moveEvent.clientX - startX;
+              const dy = moveEvent.clientY - startY;
+
+              // Keep widget inside visible desktop bounds
+              const maxLeft = Math.max(0, window.innerWidth - widget.offsetWidth);
+              const maxTop = Math.max(64, window.innerHeight - widget.offsetHeight);
+
+              const nextLeft = Math.min(Math.max(0, origLeft + dx), maxLeft);
+              const nextTop = Math.min(Math.max(64, origTop + dy), maxTop);
+
+              widget.style.left = `${nextLeft}px`;
+              widget.style.top = `${nextTop}px`;
+            }
+
+            function onPointerUp() {
+              widget.classList.remove('interacting');
+              window.removeEventListener('pointermove', onPointerMove);
+              window.removeEventListener('pointerup', onPointerUp);
+            }
+
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerup', onPointerUp);
+          });
+        }
+
+        // 2. Rescale Widget via Corner Handle
+        if (resizeHandle) {
+          resizeHandle.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            bringToFront(widget);
+            widget.classList.add('interacting');
+
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const origWidth = widget.offsetWidth;
+            const origHeight = widget.offsetHeight;
+
+            function onResizeMove(moveEvent) {
+              const dx = moveEvent.clientX - startX;
+              const dy = moveEvent.clientY - startY;
+
+              const maxWidth = window.innerWidth - widget.offsetLeft - 12;
+              const maxHeight = window.innerHeight - widget.offsetTop - 12;
+
+              const newWidth = Math.min(Math.max(250, origWidth + dx), maxWidth);
+              const newHeight = Math.min(Math.max(200, origHeight + dy), maxHeight);
+
+              widget.style.width = `${newWidth}px`;
+              widget.style.height = `${newHeight}px`;
+            }
+
+            function onResizeUp() {
+              widget.classList.remove('interacting');
+              window.removeEventListener('pointermove', onResizeMove);
+              window.removeEventListener('pointerup', onResizeUp);
+            }
+
+            window.addEventListener('pointermove', onResizeMove);
+            window.addEventListener('pointerup', onResizeUp);
+          });
+        }
+      }
+
+      // Initialize all pre-existing widgets
+      document.querySelectorAll('[data-widget]').forEach(attachWidgetInteractions);
+
+      // Responsive layout adjustment on small screens
+      function fitWidgetsToViewport() {
+        const isMobile = window.innerWidth < 768;
+        if (isMobile) {
+          let stackY = 74;
+          document.querySelectorAll('#desktop-canvas [data-widget]').forEach((w) => {
+            w.style.left = '16px';
+            w.style.top = `${stackY}px`;
+            w.style.width = `${window.innerWidth - 32}px`;
+            stackY += w.offsetHeight + 16;
+          });
+          canvas.style.overflowY = 'auto';
+        } else {
+          canvas.style.overflowY = 'hidden';
+        }
+      }
+      fitWidgetsToViewport();
+
+      // Reset Layout Button
+      document.getElementById('btn-reset-layout').addEventListener('click', () => {
+        document.querySelectorAll('#desktop-canvas [data-widget]').forEach((w) => {
+          if (w.dataset.defaultX) {
+            w.style.left = `${w.dataset.defaultX}px`;
+            w.style.top = `${w.dataset.defaultY}px`;
+            w.style.width = `${w.dataset.defaultW}px`;
+            w.style.height = `${w.dataset.defaultH}px`;
+          }
+        });
+        fitWidgetsToViewport();
+      });
+
+      // -------------------------------------------------------------------
+      // B. GOOGLE CALENDAR WIDGET LOGIC (Interactive UI + Iframe Toggle)
+      // -------------------------------------------------------------------
+      const now = new Date();
+      let viewYear = now.getFullYear();
+      let viewMonth = now.getMonth();
+      let selectedDay = now.getDate();
+
+      document.getElementById('cal-icon-day').textContent = selectedDay;
+
+      const events = [
+        { day: selectedDay, title: 'Learn HTML Structure & Tags', time: '09:00 AM', color: 'bg-sky-400' },
+        { day: selectedDay, title: 'Design Liquid Glass UI', time: '02:30 PM', color: 'bg-purple-400' },
+        { day: Math.min(28, selectedDay + 2), title: 'Weekly Sync — Google Meet', time: '11:00 AM', color: 'bg-emerald-400' }
+      ];
+
+      const monthNames = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+
+      function renderCalendar() {
+        const label = document.getElementById('cal-month-label');
+        const grid = document.getElementById('cal-days-grid');
+        label.textContent = `${monthNames[viewMonth]} ${viewYear}`;
+        grid.innerHTML = '';
+
+        const firstDayIndex = new Date(viewYear, viewMonth, 1).getDay();
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+        // Empty leading cells
+        for (let i = 0; i < firstDayIndex; i++) {
+          const empty = document.createElement('div');
+          grid.appendChild(empty);
+        }
+
+        // Day buttons
+        for (let d = 1; d <= daysInMonth; d++) {
+          const btn = document.createElement('button');
+          const isToday = d === now.getDate() && viewMonth === now.getMonth() && viewYear === now.getFullYear();
+          const isSelected = d === selectedDay;
+          const hasEvent = events.some(ev => ev.day === d);
+
+          btn.className = `h-7 rounded-xl flex flex-col items-center justify-center relative transition text-xs ${
+            isSelected
+              ? 'bg-white text-slate-900 font-bold shadow-sm'
+              : isToday
+              ? 'bg-sky-400/30 text-white font-semibold border border-sky-300/40'
+              : 'hover:bg-white/15 text-white/85'
+          }`;
+          btn.textContent = d;
+
+          if (hasEvent && !isSelected) {
+            const dot = document.createElement('span');
+            dot.className = 'w-1 h-1 rounded-full bg-sky-300 absolute bottom-1';
+            btn.appendChild(dot);
+          }
+
+          btn.addEventListener('click', () => {
+            selectedDay = d;
+            renderCalendar();
+            renderAgenda();
+          });
+
+          grid.appendChild(btn);
+        }
+      }
+
+      function renderAgenda() {
+        const list = document.getElementById('cal-agenda-list');
+        list.innerHTML = '';
+        const dayEvents = events.filter(ev => ev.day === selectedDay);
+
+        if (dayEvents.length === 0) {
+          list.innerHTML = `<div class="text-[11px] text-white/50 py-2 text-center">No events scheduled for ${monthNames[viewMonth]} ${selectedDay}.</div>`;
+          return;
+        }
+
+        dayEvents.forEach((ev) => {
+          const item = document.createElement('div');
+          item.className = 'flex items-center justify-between bg-white/10 border border-white/10 rounded-xl px-3 py-1.5 text-xs';
+          item.innerHTML = `
+            <div class="flex items-center gap-2 truncate">
+              <span class="w-2 h-2 rounded-full ${ev.color} shrink-0"></span>
+              <span class="truncate text-white/95 font-medium">${ev.title}</span>
+            </div>
+            <span class="text-[10px] text-white/60 ml-2 shrink-0">${ev.time}</span>
+          `;
+          list.appendChild(item);
+        });
+      }
+
+      document.getElementById('cal-prev-month').addEventListener('click', () => {
+        viewMonth -= 1;
+        if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+        renderCalendar();
+      });
+
+      document.getElementById('cal-next-month').addEventListener('click', () => {
+        viewMonth += 1;
+        if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+        renderCalendar();
+      });
+
+      document.getElementById('cal-today-btn').addEventListener('click', () => {
+        viewYear = now.getFullYear();
+        viewMonth = now.getMonth();
+        selectedDay = now.getDate();
+        renderCalendar();
+        renderAgenda();
+      });
+
+      // Quick Event Form
+      const eventForm = document.getElementById('cal-event-form');
+      document.getElementById('cal-add-event-toggle').addEventListener('click', () => {
+        eventForm.classList.toggle('hidden');
+        document.getElementById('cal-event-input').focus();
+      });
+
+      eventForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('cal-event-input');
+        const val = input.value.trim();
+        if (!val) return;
+        events.push({ day: selectedDay, title: val, time: 'All Day', color: 'bg-pink-400' });
+        input.value = '';
+        eventForm.classList.add('hidden');
+        renderCalendar();
+        renderAgenda();
+      });
+
+      // Toggle between Schedule UI and Live Google Calendar Iframe
+      const btnModeUI = document.getElementById('cal-mode-ui');
+      const btnModeEmbed = document.getElementById('cal-mode-embed');
+      const viewUI = document.getElementById('cal-ui-view');
+      const viewEmbed = document.getElementById('cal-embed-view');
+
+      btnModeUI.addEventListener('click', () => {
+        viewUI.classList.remove('hidden');
+        viewEmbed.classList.add('hidden');
+        btnModeUI.classList.add('bg-white/20', 'text-white');
+        btnModeUI.classList.remove('text-white/65');
+        btnModeEmbed.classList.remove('bg-white/20', 'text-white');
+        btnModeEmbed.classList.add('text-white/65');
+      });
+
+      btnModeEmbed.addEventListener('click', () => {
+        viewEmbed.classList.remove('hidden');
+        viewUI.classList.add('hidden');
+        btnModeEmbed.classList.add('bg-white/20', 'text-white');
+        btnModeEmbed.classList.remove('text-white/65');
+        btnModeUI.classList.remove('bg-white/20', 'text-white');
+        btnModeUI.classList.add('text-white/65');
+      });
+
+      document.getElementById('cal-url-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const url = document.getElementById('cal-url-input').value.trim();
+        if (url) {
+          document.getElementById('cal-iframe').src = url;
+        }
+      });
+
+      renderCalendar();
+      renderAgenda();
+
+      // -------------------------------------------------------------------
+      // C. LIVE CLOCK & 15-MINUTE STUDY SPRINT TIMER
+      // -------------------------------------------------------------------
+      function updateClock() {
+        const d = new Date();
+        document.getElementById('live-clock').textContent = d.toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+        document.getElementById('live-date').textContent = d.toLocaleDateString([], {
+          weekday: 'long',
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric'
+        });
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      let sprintSeconds = 15 * 60;
+      let sprintInterval = null;
+      const sprintDisplay = document.getElementById('sprint-timer');
+      const sprintToggle = document.getElementById('sprint-toggle');
+
+      function renderSprint() {
+        const mins = String(Math.floor(sprintSeconds / 60)).padStart(2, '0');
+        const secs = String(sprintSeconds % 60).padStart(2, '0');
+        sprintDisplay.textContent = `${mins}:${secs}`;
+      }
+
+      sprintToggle.addEventListener('click', () => {
+        if (sprintInterval) {
+          clearInterval(sprintInterval);
+          sprintInterval = null;
+          sprintToggle.textContent = 'Start';
+        } else {
+          sprintToggle.textContent = 'Pause';
+          sprintInterval = setInterval(() => {
+            if (sprintSeconds > 0) {
+              sprintSeconds -= 1;
+              renderSprint();
+            } else {
+              clearInterval(sprintInterval);
+              sprintInterval = null;
+              sprintToggle.textContent = 'Done!';
+            }
+          }, 1000);
+        }
+      });
+
+      document.getElementById('sprint-reset').addEventListener('click', () => {
+        clearInterval(sprintInterval);
+        sprintInterval = null;
+        sprintSeconds = 15 * 60;
+        sprintToggle.textContent = 'Start';
+        renderSprint();
+      });
+
+      // -------------------------------------------------------------------
+      // D. SCRATCHPAD LOCALSTORAGE PERSISTENCE
+      // -------------------------------------------------------------------
+      const scratchpad = document.getElementById('scratchpad-text');
+      const savedNote = localStorage.getItem('liquid_glass_note');
+      if (savedNote !== null) {
+        scratchpad.value = savedNote;
+      }
+      scratchpad.addEventListener('input', () => {
+        localStorage.setItem('liquid_glass_note', scratchpad.value);
+      });
+
+      // -------------------------------------------------------------------
+      // E. DYNAMIC CUSTOM EMBED WIDGET CREATOR
+      // -------------------------------------------------------------------
+      const embedModal = document.getElementById('embed-modal');
+      document.getElementById('btn-add-embed').addEventListener('click', () => {
+        embedModal.classList.remove('hidden');
+        embedModal.classList.add('flex');
+      });
+
+      function closeEmbedModal() {
+        embedModal.classList.add('hidden');
+        embedModal.classList.remove('flex');
+      }
+      document.getElementById('close-embed-modal').addEventListener('click', closeEmbedModal);
+      document.getElementById('cancel-embed-modal').addEventListener('click', closeEmbedModal);
+
+      document.getElementById('new-embed-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('embed-title-input').value.trim() || 'Embedded App';
+        const url = document.getElementById('embed-url-input').value.trim();
+        if (!url) return;
+
+        const widget = document.createElement('section');
+        widget.setAttribute('data-widget', '');
+        widget.className = 'liquid-widget';
+        widget.style.left = '140px';
+        widget.style.top = '130px';
+        widget.style.width = '380px';
+        widget.style.height = '340px';
+
+        widget.innerHTML = `
+          <div class="widget-header px-5 pt-3.5 pb-2.5 flex items-center justify-between border-b border-white/15">
+            <span class="text-xs font-semibold text-white truncate pr-2">${title}</span>
+            <button class="close-custom-widget w-6 h-6 rounded-full bg-white/10 hover:bg-rose-500/70 text-[11px] flex items-center justify-center transition" title="Remove widget">✕</button>
+          </div>
+          <div class="flex-1 p-3">
+            <div class="w-full h-full rounded-2xl overflow-hidden border border-white/20 bg-white">
+              <iframe src="${url}" title="${title}" class="w-full h-full border-0" loading="lazy"></iframe>
+            </div>
+          </div>
+          <div class="resize-handle" data-resize title="Drag to resize widget">
+            <svg class="w-3.5 h-3.5 text-white/75" viewBox="0 0 16 16" fill="none">
+              <path d="M14 6L6 14M14 10.5L10.5 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </div>
+        `;
+
+        widget.querySelector('.close-custom-widget').addEventListener('click', () => widget.remove());
+
+        canvas.appendChild(widget);
+        attachWidgetInteractions(widget);
+        bringToFront(widget);
+        closeEmbedModal();
+      });
+
+      // -------------------------------------------------------------------
+      // F. "LEARN THE CODE" CHEAT-SHEET DRAWER TOGGLE
+      // -------------------------------------------------------------------
+      const learnDrawer = document.getElementById('learn-drawer');
+      document.getElementById('btn-toggle-learn').addEventListener('click', () => {
+        learnDrawer.classList.toggle('translate-x-[115%]');
+      });
+      document.getElementById('close-learn-drawer').addEventListener('click', () => {
+        learnDrawer.classList.add('translate-x-[115%]');
+      });
+    });
+  </script>
 </body>
-
-
-
 </html>
